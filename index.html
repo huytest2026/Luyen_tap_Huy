@@ -1,1 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Luyện thi 5–12</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;background:#eef4f3;color:#14282e;max-width:720px;margin:auto;padding:16px}
+h1{font-size:26px;color:#1f4e5f}
+fieldset,.q{border:1px solid #bcd3d0;background:#fff;border-radius:8px;padding:12px;margin:0 0 14px}
+select,input,button{font:inherit;padding:8px 12px;margin:4px;border:1px solid #8fb3af;border-radius:6px;background:#fff;color:inherit}
+button{cursor:pointer}.main{background:#1f4e5f;color:#fff}
+.opt{display:block;width:100%;text-align:left}.sel{background:#ffe7a3}
+button:disabled{cursor:default;color:#14282e;opacity:.8}.main:disabled{color:#fff}
+.opt.dung{background:#cdeed4;border-color:#146c2e;color:#0d4f20;opacity:1;font-weight:700}
+.opt.sai{background:#fbd5d2;border-color:#b3261e;color:#8c1d18;opacity:1;font-weight:700}
+img{max-width:100%}.doc{border-left:4px solid #1f4e5f;padding-left:10px;white-space:pre-wrap}
+.ok{color:#146c2e}.no{color:#b3261e}#gio{position:sticky;top:0;background:#eef4f3;font-weight:700}
+</style></head><body>
+<h1>Luyện thi lớp 5–12</h1>
+<div id="menu">
+ <fieldset><legend>Luyện theo chủ đề</legend>
+  <select id="mon"></select><select id="lop"></select><select id="cd"></select>
+  <input id="n" type="number" value="10" min="1" max="50" aria-label="Số câu">
+  <button class="main" id="bLuyen">Bắt đầu luyện</button></fieldset>
+ <fieldset><legend>Thi theo mã đề</legend>
+  <input id="ten" placeholder="Họ tên" value="Trần Ngọc Bảo Huy"><select id="lh" aria-label="Lớp"><option selected>5/3</option><option>6/3</option><option>7/3</option><option>8/3</option><option>9/3</option><option>10/3</option><option>11/3</option><option>12/3</option></select><select id="ma" aria-label="Mã đề" style="max-width:100%"><option value="">Đang tải mã đề…</option></select>
+  <button class="main" id="bThi">Vào thi</button></fieldset>
+</div>
+<div id="gio"></div><div id="bai"></div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzf2_9vmawaLlVzj2tK97wOh_pBGuh-w6PxDLBTOdeu5QS2rGZGtGGFFX-HFqeAaq1vUQ/exec';
+window.google = { script: { get run() {
+  let ok, no;
+  const p = new Proxy({}, { get: (_, ten) =>
+    ten === 'withSuccessHandler' ? f => (ok = f, p) :
+    ten === 'withFailureHandler' ? f => (no = f, p) :
+    (...args) => fetch(API, { method: 'POST', body: JSON.stringify({ fn: ten, args }) })
+      .then(r => r.json())
+      .then(j => { if (j.loi) throw new Error(j.loi); ok(j.kq); })
+      .catch(e => no(e)) });
+  return p;
+} } };
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const run = (ok, fail) => google.script.run.withSuccessHandler(ok)
+  .withFailureHandler(e => { alert(e.message); if (fail) fail(); });
+let dm = [], tl = {}, timer;
+
+function fill(sel, values, first) {
+  sel.innerHTML = '';
+  if (first) sel.add(new Option(first, ''));
+  [...new Set(values)].forEach(v => sel.add(new Option(v, v)));
+}
+function loc(level) {
+  if (level < 1) fill($('lop'), dm.filter(d => d.mon === $('mon').value).map(d => d.lop).sort((a, b) => a - b));
+  fill($('cd'), dm.filter(d => d.mon === $('mon').value && d.lop === $('lop').value).map(d => d.chuDe), 'Tất cả chủ đề');
+}
+run(ds => {
+  $('ma').innerHTML = '';
+  $('ma').add(new Option(ds.length ? 'Chọn mã đề' : 'Chưa có mã đề', ''));
+  ds.forEach(d => $('ma').add(new Option(d.nhan, d.ma)));
+}).layMaDe();
+$('mon').onchange = () => loc(0);
+$('lop').onchange = () => loc(1);
+run(d => { dm = d; fill($('mon'), d.map(x => x.mon)); loc(0); }).layDanhMuc();
+
+function ve(list, thi) {
+  $('menu').hidden = true;
+  $('bai').innerHTML = '';
+  tl = {};
+  let docId = '';
+  if (!list.length) $('bai').append(el('p', 'Chưa có câu hỏi cho lựa chọn này.'));
+  list.forEach((q, i) => {
+    const d = q.baiDoc;
+    if (d && d.id !== docId) {
+      const box = el('div', '', 'q');
+      box.append(el('h3', d.tieuDe), el('div', d.doan, 'doc'));
+      if (d.anh) { const m = el('img'); m.src = d.anh; box.append(m); }
+      $('bai').append(box);
+    }
+    docId = d ? d.id : '';
+    const box = el('div', '', 'q'), kq = el('div');
+    box.append(el('b', 'Câu ' + (i + 1) + '. '), el('span', q.noiDung));
+    if (q.anh) { const m = el('img'); m.src = q.anh; m.alt = 'Hình của câu hỏi'; box.append(el('br'), m); }
+    const chot = () => {
+      if (thi || !tl[q.id]) return;
+      const nut = box.querySelectorAll('button,input');
+      nut.forEach(x => x.disabled = true);
+      run(r => {
+        kq.className = r.dung ? 'ok' : 'no';
+        box.querySelectorAll('.opt').forEach((b, j) => {
+          const k = q.chon[j].k;
+          b.classList.remove('sel');
+          if (k === r.khoa) b.classList.add('dung');
+          else if (k === tl[q.id]) b.classList.add('sai');
+        });
+        kq.textContent = r.dung ? 'Đúng!' : 'Sai. Đáp án: ' + r.dapAn + '. ' + r.giaiThich;
+      }, () => nut.forEach(x => x.disabled = false)).kiemTra(q.id, tl[q.id]);
+    };
+    q.chon.forEach((c, j) => {
+      const b = el('button', 'ABCD'[j] + '. ' + c.t, 'opt');
+      b.onclick = () => {
+        box.querySelectorAll('.opt').forEach(x => x.classList.remove('sel'));
+        b.classList.add('sel'); tl[q.id] = c.k; chot();
+      };
+      box.append(b);
+    });
+    if (q.dang === 'DIEN') {
+      const inp = el('input');
+      inp.placeholder = 'Câu trả lời';
+      inp.oninput = () => tl[q.id] = inp.value.trim();
+      box.append(el('br'), inp);
+    }
+    if (q.dang === 'SAPXEP') {
+      const out = el('p', '…'), picked = [];
+      const chips = q.manh.map(t => {
+        const b = el('button', t);
+        b.onclick = () => { picked.push(t); b.disabled = true; out.textContent = tl[q.id] = picked.join(' '); };
+        return b;
+      });
+      const lai = el('button', 'Xếp lại');
+      lai.onclick = () => { picked.length = 0; delete tl[q.id]; out.textContent = '…'; chips.forEach(b => b.disabled = false); };
+      box.append(out, ...chips, lai);
+    }
+    if (!thi && q.dang !== 'TN') {
+      const b = el('button', 'Kiểm tra', 'main');
+      b.onclick = chot;
+      box.append(el('br'), b);
+    }
+    box.append(kq);
+    $('bai').append(box);
+  });
+  const back = el('button', 'Về trang đầu');
+  back.onclick = () => { $('menu').hidden = false; $('bai').innerHTML = ''; };
+  if (!thi) $('bai').append(back);
+}
+
+$('bLuyen').onclick = () => run(list => ve(list, false)).luyenTap($('mon').value, $('lop').value, $('cd').value, $('n').value);
+
+$('bThi').onclick = () => {
+  if (!$('ten').value.trim() || !$('ma').value.trim()) return alert('Hãy nhập họ tên và chọn mã đề.');
+  $('bThi').disabled = true;
+  run(de => {
+    ve(de.cau, true);
+    const nut = el('button', 'Nộp bài', 'main'), het = Date.now() + de.phut * 60000;
+    const nop = () => {
+      clearInterval(timer); nut.disabled = true;
+      run(r => {
+        $('gio').textContent = '';
+        $('bai').innerHTML = '';
+        $('bai').append(el('h2', 'Điểm: ' + r.diem + '/10'),
+          el('p', 'Đúng ' + r.dung + '/' + r.tong + ' câu.' + (r.sai.length ? ' Câu sai: ' + r.sai.join(', ') : '')));
+      }, () => nut.disabled = false).nopBai(de.token, tl);
+    };
+    nut.onclick = () => confirmNop();
+    let lan = 0;
+    function confirmNop() {
+      if (++lan === 1) { nut.textContent = 'Bấm lần nữa để nộp'; return; }
+      nop();
+    }
+    $('bai').append(nut);
+    timer = setInterval(() => {
+      const s = Math.max(0, Math.round((het - Date.now()) / 1000));
+      $('gio').textContent = 'Còn lại ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      if (!s) nop();
+    }, 1000);
+  }, () => $('bThi').disabled = false).batDauThi($('ma').value, $('ten').value.trim(), $('lh').value.trim());
+};
+</script></body></html>
 
