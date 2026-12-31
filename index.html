@@ -20,7 +20,7 @@ img{max-width:100%}.doc{border-left:4px solid #1f4e5f;padding-left:10px;white-sp
   <input id="n" type="number" value="10" min="1" max="50" aria-label="Số câu">
   <button class="main" id="bLuyen">Bắt đầu luyện</button></fieldset>
  <fieldset><legend>Thi theo mã đề</legend>
-  <input id="ten" placeholder="Họ tên" value="Trần Ngọc Bảo Huy"><select id="lh" aria-label="Lớp"><option selected>5/3</option><option>6/3</option><option>7/3</option><option>8/3</option><option>9/3</option><option>10/3</option><option>11/3</option><option>12/3</option></select><select id="ma" aria-label="Mã đề" style="max-width:100%"><option value="">Đang tải mã đề…</option></select>
+  <input id="ten" placeholder="Họ tên"><select id="lh" aria-label="Lớp"><option selected>5/3</option><option>6/3</option><option>7/3</option><option>8/3</option><option>9/3</option><option>10/3</option><option>11/3</option><option>12/3</option></select><select id="ma" aria-label="Mã đề" style="max-width:100%"><option value="">Đang tải mã đề…</option></select>
   <button class="main" id="bThi">Vào thi</button></fieldset>
 </div>
 <div id="gio"></div><div id="bai"></div>
@@ -63,6 +63,24 @@ $('mon').onchange = () => loc(0);
 $('lop').onchange = () => loc(1);
 run(d => { dm = d; fill($('mon'), d.map(x => x.mon)); loc(0); }).layDanhMuc();
 
+let am;
+function keu(dung) {
+  try {
+    am = am || new (window.AudioContext || window.webkitAudioContext)();
+    am.resume();
+    (dung ? [[660, 0], [990, .12]] : [[180, 0], [130, .18]]).forEach(([f, t]) => {
+      const o = am.createOscillator(), g = am.createGain(), bd = am.currentTime + t;
+      o.type = dung ? 'sine' : 'sawtooth';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(.2, bd);
+      g.gain.exponentialRampToValueAtTime(.001, bd + .2);
+      o.connect(g).connect(am.destination);
+      o.start(bd); o.stop(bd + .2);
+    });
+  } catch (e) {}
+}
+const chuan = s => String(s).normalize('NFC').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.!?]+$/, '').trim();
+
 function ve(list, thi) {
   $('menu').hidden = true;
   $('bai').innerHTML = '';
@@ -81,20 +99,23 @@ function ve(list, thi) {
     const box = el('div', '', 'q'), kq = el('div');
     box.append(el('b', 'Câu ' + (i + 1) + '. '), el('span', q.noiDung));
     if (q.anh) { const m = el('img'); m.src = q.anh; m.alt = 'Hình của câu hỏi'; box.append(el('br'), m); }
+    let xong = false;
     const chot = () => {
-      if (thi || !tl[q.id]) return;
-      const nut = box.querySelectorAll('button,input');
-      nut.forEach(x => x.disabled = true);
-      run(r => {
-        kq.className = r.dung ? 'ok' : 'no';
-        box.querySelectorAll('.opt').forEach((b, j) => {
-          const k = q.chon[j].k;
-          b.classList.remove('sel');
-          if (k === r.khoa) b.classList.add('dung');
-          else if (k === tl[q.id]) b.classList.add('sai');
-        });
-        kq.textContent = r.dung ? 'Đúng!' : 'Sai. Đáp án: ' + r.dapAn + '. ' + r.giaiThich;
-      }, () => nut.forEach(x => x.disabled = false)).kiemTra(q.id, tl[q.id]);
+      if (xong || !tl[q.id]) return;
+      xong = true;
+      const r = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.k), c => c.charCodeAt(0))));
+      const dung = q.dang === 'TN' ? tl[q.id] === r.khoa : r.nhan.some(x => chuan(x) === chuan(tl[q.id]));
+      box.querySelectorAll('button,input').forEach(x => x.disabled = true);
+      box.querySelectorAll('.opt').forEach((b, j) => {
+        const k = q.chon[j].k;
+        b.classList.remove('sel');
+        if (k === r.khoa) b.classList.add('dung');
+        else if (k === tl[q.id]) b.classList.add('sai');
+      });
+      keu(dung);
+      const dapAn = q.dang === 'TN' ? q.chon.find(c => c.k === r.khoa).t : r.nhan[0];
+      kq.className = dung ? 'ok' : 'no';
+      kq.textContent = dung ? 'Đúng!' : 'Sai. Đáp án: ' + dapAn + '. ' + r.giaiThich;
     };
     q.chon.forEach((c, j) => {
       const b = el('button', 'ABCD'[j] + '. ' + c.t, 'opt');
@@ -121,7 +142,7 @@ function ve(list, thi) {
       lai.onclick = () => { picked.length = 0; delete tl[q.id]; out.textContent = '…'; chips.forEach(b => b.disabled = false); };
       box.append(out, ...chips, lai);
     }
-    if (!thi && q.dang !== 'TN') {
+    if (q.dang !== 'TN') {
       const b = el('button', 'Kiểm tra', 'main');
       b.onclick = chot;
       box.append(el('br'), b);
@@ -143,7 +164,7 @@ $('bThi').onclick = () => {
     ve(de.cau, true);
     const nut = el('button', 'Nộp bài', 'main'), het = Date.now() + de.phut * 60000;
     const nop = () => {
-      clearInterval(timer); nut.disabled = true;
+      clearInterval(timer); nut.disabled = true; nut.textContent = 'Đang chấm…';
       run(r => {
         $('gio').textContent = '';
         $('bai').innerHTML = '';
@@ -166,4 +187,3 @@ $('bThi').onclick = () => {
   }, () => $('bThi').disabled = false).batDauThi($('ma').value, $('ten').value.trim(), $('lh').value.trim());
 };
 </script></body></html>
-
