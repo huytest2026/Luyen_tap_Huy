@@ -79,7 +79,7 @@ function keu(dung) {
     });
   } catch (e) {}
 }
-const chuan = s => String(s).normalize('NFC').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.!?]+$/, '').trim();
+const chuan = s => String(s).normalize('NFC').toLowerCase().replace(/[’‘]/g, "'").replace(/\bcan't\b/g, 'cannot').replace(/\bcan not\b/g, 'cannot').replace(/n't\b/g, ' not').replace(/\s+/g, ' ').replace(/[.!?]+$/, '').trim();
 
 function ve(list, thi) {
   $('menu').hidden = true;
@@ -97,6 +97,7 @@ function ve(list, thi) {
     }
     docId = d ? d.id : '';
     const box = el('div', '', 'q'), kq = el('div');
+    box.style.whiteSpace = 'pre-line';
     box.append(el('b', 'Câu ' + (i + 1) + '. '), el('span', q.noiDung));
     if (q.anh) { const m = el('img'); m.src = q.anh; m.alt = 'Hình của câu hỏi'; box.append(el('br'), m); }
     let xong = false;
@@ -127,7 +128,12 @@ function ve(list, thi) {
     });
     if (q.dang === 'DIEN') {
       const inp = el('input');
-      inp.placeholder = 'Câu trả lời';
+      inp.placeholder = 'Gõ câu trả lời vào đây';
+      inp.style.cssText = 'width:100%;box-sizing:border-box;margin:8px 0';
+      inp.spellcheck = false;
+      inp.autocomplete = inp.autocapitalize = 'off';
+      inp.setAttribute('autocorrect', 'off');
+      inp.onkeydown = e => { if (e.key === 'Enter') chot(); };
       inp.oninput = () => tl[q.id] = inp.value.trim();
       box.append(el('br'), inp);
     }
