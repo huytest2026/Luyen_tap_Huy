@@ -120,7 +120,7 @@ function ve(list, thi) {
       kq.className = dung ? 'ok' : 'no';
       box.classList.add(dung ? 'dung' : 'sai');
       const goiY = r.giaiThich || (q.dang === 'DIEN' && q.noiDung.includes('\n') ? q.noiDung.split('\n')[0] : '');
-      kq.textContent = dung ? '' : 'Đáp án đúng: ' + dapAn + (goiY ? '\nDiễn giải: ' + goiY : '');
+      kq.textContent = dung ? '' : 'Đáp án đúng: ' + dapAn.replace(/\|/g, '; ') + (goiY ? '\nDiễn giải: ' + goiY : '');
     };
     q.chon.forEach((c, j) => {
       const b = el('button', 'ABCD'[j] + '. ' + c.t, 'opt');
@@ -152,7 +152,35 @@ function ve(list, thi) {
       lai.onclick = () => { picked.length = 0; delete tl[q.id]; out.textContent = '…'; chips.forEach(b => b.disabled = false); };
       box.append(out, ...chips, lai);
     }
-    if (q.dang !== 'TN') {
+    if (q.dang === 'NOI' || q.dang === 'DS') {
+      const chonDuoc = [];
+      q.trai.forEach((t, j) => {
+        const sel = el('select');
+        sel.style.maxWidth = '100%';
+        sel.add(new Option('— chọn —', ''));
+        (q.dang === 'DS' ? ['Đ', 'S'] : q.phai).forEach(v => sel.add(new Option(v, v)));
+        sel.onchange = () => {
+          chonDuoc[j] = sel.value;
+          if (q.trai.every((_, k) => chonDuoc[k])) tl[q.id] = chonDuoc.join('|'); else delete tl[q.id];
+        };
+        box.append(el('div', t), sel);
+      });
+    }
+    if (q.dang === 'TULUAN') {
+      const o = el('textarea');
+      o.rows = 3;
+      o.style.cssText = 'width:100%;box-sizing:border-box;font:inherit';
+      o.oninput = () => tl[q.id] = o.value.trim();
+      const xem = el('button', 'Xong, xem gợi ý');
+      xem.onclick = () => {
+        if (!tl[q.id]) return;
+        o.disabled = xem.disabled = true;
+        const r = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.k), c => c.charCodeAt(0))));
+        kq.textContent = 'Gợi ý (tự đối chiếu): ' + r.nhan[0];
+      };
+      box.append(o, xem);
+    }
+    if (q.dang !== 'TN' && q.dang !== 'TULUAN') {
       const b = el('button', 'Kiểm tra', 'main');
       b.onclick = chot;
       box.append(el('br'), b);
@@ -179,7 +207,7 @@ $('bThi').onclick = () => {
         $('gio').textContent = '';
         $('bai').innerHTML = '';
         $('bai').append(el('h2', 'Điểm: ' + r.diem + '/10'),
-          el('p', 'Đúng ' + r.dung + '/' + r.tong + ' câu.' + (r.sai.length ? ' Câu sai: ' + r.sai.join(', ') : '')));
+          el('p', 'Đúng ' + r.dung + '/' + r.tong + ' câu.' + (r.tuLuan ? ' Còn ' + r.tuLuan + ' câu tự luận chờ người lớn chấm.' : '') + (r.sai.length ? ' Câu sai: ' + r.sai.join(', ') : '')));
         const lai = el('button', 'Trở lại tiếp tục luyện', 'main');
         lai.onclick = () => { $('bai').innerHTML = ''; $('menu').hidden = false; $('bThi').disabled = false; window.scrollTo(0, 0); };
         $('bai').append(lai);
