@@ -99,6 +99,13 @@ function ve(list, thi) {
       const box = el('div', '', 'q');
       box.append(el('h3', d.tieuDe), el('div', d.doan, 'doc'));
       if (d.anh) { const m = el('img'); m.src = d.anh; box.append(m); }
+      if (d.am) {
+        const a = el('audio');
+        a.controls = true; a.preload = 'metadata'; a.src = d.am;
+        a.style.cssText = 'display:block;width:100%;margin-top:8px';
+        a.onerror = () => a.after(el('p', 'Không tải được file nghe. Hãy báo người lớn.', 'no'));
+        box.append(a);
+      }
       $('bai').append(box);
     }
     docId = d ? d.id : '';
