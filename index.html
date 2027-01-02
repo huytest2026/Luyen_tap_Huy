@@ -95,20 +95,30 @@ function ve(list, thi) {
   if (!list.length) $('bai').append(el('p', 'Chưa có câu hỏi cho lựa chọn này.'));
   list.forEach((q, i) => {
     const d = q.baiDoc;
+    /* Đề có "PHẦN ĐỌC (câu a–b):" thì đoạn đọc hiện ngay trên câu a */
+    const phan = d && d.doan.match(/PHẦN ĐỌC \(câu (\d+)\s*[–-]\s*(\d+)\)\s*:\s*([\s\S]*)/);
+    const so = Number(q.id.split('-').pop());
     if (d && d.id !== docId) {
       const box = el('div', '', 'q');
-      box.append(el('h3', d.tieuDe), el('div', d.doan, 'doc'));
+      const dau = phan ? d.doan.slice(0, phan.index).trim() : d.doan;
+      box.append(el('h3', d.tieuDe), el('div', dau, 'doc'));
       if (d.anh) { const m = el('img'); m.src = d.anh; box.append(m); }
       if (d.am) {
-        const a = el('audio');
-        a.controls = true; a.preload = 'metadata'; a.src = d.am;
-        a.style.cssText = 'display:block;width:100%;margin-top:8px';
-        a.onerror = () => a.after(el('p', 'Không tải được file nghe. Hãy báo người lớn.', 'no'));
-        box.append(a);
-      }
+        const am = el('audio');
+        am.controls = true; am.preload = 'metadata'; am.src = d.am;
+        am.style.cssText = 'display:block;width:100%;margin-top:8px';
+        am.onerror = () => am.after(el('p', 'Không tải được file nghe. Hãy báo người lớn.', 'no'));
+        box.append(am);
+      } else if (dau.includes('PHẦN NGHE')) box.append(el('p', 'Đề này chưa được gắn file nghe.', 'no'));
       $('bai').append(box);
     }
     docId = d ? d.id : '';
+    if (phan && so === Number(phan[1])) {
+      const box = el('div', '', 'q');
+      box.append(el('h3', 'Phần đọc hiểu (câu ' + phan[1] + '–' + phan[2] + ')'), el('div', phan[3].trim(), 'doc'));
+      $('bai').append(box);
+    }
+    if (phan && so === Number(phan[2]) + 1) $('bai').append(el('h3', 'Phần từ vựng và ngữ pháp'));
     const box = el('div', '', 'q'), kq = el('div');
     box.style.whiteSpace = 'pre-line';
     box.append(el('b', 'Câu ' + (i + 1) + '. '), el('span', q.noiDung));
