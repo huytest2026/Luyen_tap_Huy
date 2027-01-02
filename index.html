@@ -10,6 +10,8 @@ button{cursor:pointer}.main{background:#1f4e5f;color:#fff}
 button:disabled{cursor:default;color:#14282e;opacity:.8}.main:disabled{color:#fff}
 .opt.dung{background:#cdeed4;border-color:#146c2e;color:#0d4f20;opacity:1;font-weight:700}
 .opt.sai{background:#fbd5d2;border-color:#b3261e;color:#8c1d18;opacity:1;font-weight:700}
+.q.dung{background:#cdeed4;border:2px solid #146c2e}
+.q.sai{background:#fbd5d2;border:2px solid #b3261e}
 img{max-width:100%}.doc{border-left:4px solid #1f4e5f;padding-left:10px;white-space:pre-wrap}
 .ok{color:#146c2e}.no{color:#b3261e}#gio{position:sticky;top:0;background:#eef4f3;font-weight:700}
 </style></head><body>
@@ -116,7 +118,9 @@ function ve(list, thi) {
       keu(dung);
       const dapAn = q.dang === 'TN' ? q.chon.find(c => c.k === r.khoa).t : r.nhan[0];
       kq.className = dung ? 'ok' : 'no';
-      kq.textContent = dung ? 'Đúng!' : 'Sai. Đáp án: ' + dapAn + '. ' + r.giaiThich;
+      box.classList.add(dung ? 'dung' : 'sai');
+      const goiY = r.giaiThich || (q.dang === 'DIEN' && q.noiDung.includes('\n') ? q.noiDung.split('\n')[0] : '');
+      kq.textContent = dung ? '' : 'Đáp án đúng: ' + dapAn + (goiY ? '\nDiễn giải: ' + goiY : '');
     };
     q.chon.forEach((c, j) => {
       const b = el('button', 'ABCD'[j] + '. ' + c.t, 'opt');
